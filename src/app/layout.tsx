@@ -22,6 +22,7 @@ import { PageFrame } from '@/lib/pageRefresh';
 import { MenuGuard } from '@/components/shell/MenuGuard';
 import { ServerBoot } from '@/components/shell/ServerBoot';
 import { siteMeta } from '@/lib/siteMeta';
+import Sparkles from '@/app/Sparkles';
 
 /**
  * 링크를 미리 읽어 가는 쪽(카톡·디스코드·검색)은 서버가 돌려준 HTML만 본다.
@@ -75,6 +76,7 @@ if(navigator.userAgent.indexOf('Whale/')>-1){document.documentElement.style.colo
       </head>
       <body>
         {/* 서버 연결 확정 후에 앱을 그림 — 설정(ohome.config.json/로컬/env)을 한 번 읽는다 (v2.0) */}
+        <Sparkles />
         <ServerBoot>
         <ThemeProvider>
           <AuthProvider>
