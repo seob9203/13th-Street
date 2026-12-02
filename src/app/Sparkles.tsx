@@ -52,16 +52,21 @@ export default function Sparkles() {
 
     for (let i = 0; i < SPARKLES; i++) {
       tinies[i] = createDiv(3, 3);
-      stars[i] = createDiv(5, 5);
+      stars[i] = createDiv(7, 7);
 
-      const left = createDiv(1, 5);
-      const down = createDiv(5, 1);
+      const left = createDiv(2, 7);
+const down = createDiv(7, 2);
 
-      left.style.top = "2px";
-      down.style.left = "2px";
+left.style.position = "absolute";
+left.style.top = "0px";
+left.style.left = "2px";
 
-      stars[i].appendChild(left);
-      stars[i].appendChild(down);
+down.style.position = "absolute";
+down.style.top = "2px";
+down.style.left = "0px";
+
+stars[i].appendChild(left);
+stars[i].appendChild(down);
 
       starV[i] = 0;
       tinyV[i] = 0;
@@ -82,10 +87,10 @@ export default function Sparkles() {
             stars[c].style.left = `${starX[c] = x}px`;
             stars[c].style.top = `${starY[c] = y}px`;
             stars[c].style.backgroundColor = "transparent";
-            stars[c].children[0].setAttribute("style",
-              `position:absolute;top:2px;left:0;width:1px;height:5px;background:${colour()}`);
-            stars[c].children[1].setAttribute("style",
-              `position:absolute;top:0;left:2px;width:5px;height:1px;background:${stars[c].children[0].getAttribute("style")?.match(/background:([^;]+)/)?.[1]}`);
+            const starColour = colour();
+
+(stars[c].children[0] as HTMLDivElement).style.backgroundColor = starColour;
+(stars[c].children[1] as HTMLDivElement).style.backgroundColor = starColour;
             stars[c].style.visibility = "visible";
             starV[c] = 50;
             break;
