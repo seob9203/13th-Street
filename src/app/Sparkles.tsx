@@ -28,14 +28,10 @@ export default function Sparkles() {
     const tinyY: number[] = [];
 
     const starColours: string[] = [];
-
     const starSpeed: number[] = [];
     const tinySpeed: number[] = [];
 
-    const createDiv = (
-      width: number,
-      height: number
-    ) => {
+    const createDiv = (width: number, height: number) => {
       const div = document.createElement("div");
 
       div.style.position = "fixed";
@@ -95,12 +91,12 @@ export default function Sparkles() {
         ];
 
       starActive[index] = true;
-      starLife[index] = 500;
+      starLife[index] = 1600;
 
       starX[index] = x;
       starY[index] = y;
 
-      starSpeed[index] = 0.04 + Math.random() * 0.04;
+      starSpeed[index] = 0.008 + Math.random() * 0.012;
       starColours[index] = colour;
 
       const star = stars[index];
@@ -119,8 +115,32 @@ export default function Sparkles() {
         colour;
     };
 
+    let lastSpawnX = 0;
+    let lastSpawnY = 0;
+    let hasSpawned = false;
+
     const mouseMove = (e: MouseEvent) => {
-      createSparkle(e.clientX, e.clientY);
+      const x = e.clientX;
+      const y = e.clientY;
+
+      if (!hasSpawned) {
+        createSparkle(x, y);
+        lastSpawnX = x;
+        lastSpawnY = y;
+        hasSpawned = true;
+        return;
+      }
+
+      const distance = Math.hypot(
+        x - lastSpawnX,
+        y - lastSpawnY
+      );
+
+      if (distance >= 22) {
+        createSparkle(x, y);
+        lastSpawnX = x;
+        lastSpawnY = y;
+      }
     };
 
     let previousTime = 0;
@@ -140,11 +160,11 @@ export default function Sparkles() {
           starY[i] += starSpeed[i] * delta;
 
           starX[i] +=
-            (Math.random() - 0.5) * 0.04 * delta;
+            (Math.random() - 0.5) * 0.025 * delta;
 
           const progress = Math.max(
             0,
-            starLife[i] / 500
+            starLife[i] / 1600
           );
 
           const star = stars[i];
@@ -161,11 +181,11 @@ export default function Sparkles() {
             star.style.visibility = "hidden";
 
             tinyActive[i] = true;
-            tinyLife[i] = 450;
+            tinyLife[i] = 900;
 
             tinyX[i] = starX[i];
             tinyY[i] = starY[i];
-            tinySpeed[i] = 0.04 + Math.random() * 0.04;
+            tinySpeed[i] = 0.012 + Math.random() * 0.008;
 
             const tiny = tinies[i];
 
@@ -184,7 +204,7 @@ export default function Sparkles() {
 
           const progress = Math.max(
             0,
-            tinyLife[i] / 450
+            tinyLife[i] / 900
           );
 
           const tiny = tinies[i];
