@@ -4,7 +4,11 @@
 import { useEffect } from "react";
 
 const SPARKLES = 50;
-const COLOUR: string = "#ABD0D8"; // 원하는 색상: "#ffb6c1", "#ffffff" 등
+const COLOURS = [
+  "#ABD0D8", // 하늘색
+  "#D4EDF2", // 밝은 하늘
+  "#FFFFFF", // 흰색
+]; // 원하는 색상: "#ffb6c1", "#ffffff" 등
 
 export default function Sparkles() {
   useEffect(() => {
@@ -30,7 +34,8 @@ export default function Sparkles() {
       return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
     };
 
-    const colour = () => COLOUR === "random" ? newColour() : COLOUR;
+    const colour = () =>
+  COLOURS[Math.floor(Math.random() * COLOURS.length)];
 
     const createDiv = (width: number, height: number) => {
       const div = document.createElement("div");
