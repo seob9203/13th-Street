@@ -4,7 +4,7 @@
 import { useEffect } from "react";
 
 const SPARKLES = 50;
-const COLOUR = "#ABD0D8"; // 원하는 색상: "#ffb6c1", "#ffffff" 등
+const COLOUR: string = "#ABD0D8"; // 원하는 색상: "#ffb6c1", "#ffffff" 등
 
 export default function Sparkles() {
   useEffect(() => {
@@ -103,7 +103,7 @@ export default function Sparkles() {
             tinyY[c] = starY[c];
             tinies[c].style.left = `${tinyX[c]}px`;
             tinies[c].style.top = `${tinyY[c]}px`;
-            tinies[c].style.backgroundColor = stars[c].children[0].style.backgroundColor;
+            tinies[c].style.backgroundColor = (stars[c].children[0] as HTMLDivElement).style.backgroundColor;
             tinies[c].style.visibility = "visible";
           }
         }
