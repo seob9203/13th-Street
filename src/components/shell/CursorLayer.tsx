@@ -3,6 +3,8 @@
 // 등록 안 한 상태는 기본 커서 폴백 · 전체 끄면 스타일 제거.
 // .ani(윈도우 애니메이션 커서)는 프레임을 뽑아 CSS cursor를 교체하며 재생 (lib/aniCursor).
 // .cur는 파일에 내장된 핫스팟을 그대로 사용 (CSS 좌표 생략).
+// 13th-street: 애니메이션 깜박임 수정 — 프레임을 미리 받아 두고, 정적 규칙과 애니메이션 규칙을 따로 갱신하고,
+//              너무 빠른 프레임 간격에는 하한을 둔다.
 import { useEffect } from 'react';
 import { useCursorSettings, CursorState } from '@/lib/cursorStore';
 import { getBlob } from '@/lib/blobStore';
@@ -44,19 +46,47 @@ const RULES: Record<CursorState, { sel: string; fallback: string }> = {
 
 interface AnimState { key: CursorState; urls: string[]; delays: number[] }
 
+/** 프레임 사이 최소 간격(ms) — 너무 빠른 프레임은 깜박임과 부하만 키운다 */
+const FRAME_MIN_MS = 60;
+
+/** 프레임 이미지를 미리 받아 둔다 — 안 그러면 프레임을 바꿀 때마다 이미지가 준비될 때까지 기본 커서가 번쩍인다 */
+function preload(u: string, keep: HTMLImageElement[]) {
+  return new Promise<void>(res => {
+    const im = new Image();
+    im.onload = () => res();
+    im.onerror = () => res();
+    im.src = u;
+    keep.push(im);   // 참조를 붙들어 두어 캐시에서 빠지지 않게
+  });
+}
+
 export function CursorLayer() {
   const [st] = useCursorSettings();
 
   useEffect(() => {
-    const styleId = 'ohome-cursor-style';
-    let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+    const staticId = 'ohome-cursor-style';
+    const animId = 'ohome-cursor-anim';
+    const styleOf = (id: string) => {
+      let el = document.getElementById(id) as HTMLStyleElement | null;
+      if (!el) {
+        el = document.createElement('style');
+        el.id = id;
+        document.head.appendChild(el);
+      }
+      return el;
+    };
+    const removeAll = () => {
+      document.getElementById(staticId)?.remove();
+      document.getElementById(animId)?.remove();
+    };
     if (!st.enabled || Object.keys(st.states).length === 0) {
-      styleEl?.remove();
+      removeAll();
       return;
     }
     let cancelled = false;
     const urls: string[] = [];
     const timers: number[] = [];
+    const keep: HTMLImageElement[] = [];
     (async () => {
       const staticParts: string[] = [];
       const anims: AnimState[] = [];
@@ -84,14 +114,14 @@ export function CursorLayer() {
         }
       }
       if (cancelled) return;
-      if (!styleEl || !document.getElementById(styleId)) {
-        styleEl = document.createElement('style');
-        styleEl.id = styleId;
-        document.head.appendChild(styleEl);
-      }
+      // 정적 커서는 먼저 적용 — 애니메이션 준비를 기다리지 않는다
+      styleOf(staticId).textContent = staticParts.join('\n');
+
+      // 애니메이션 규칙은 별도 스타일에 — 프레임마다 이 스타일만 다시 쓴다
+      const animEl = styleOf(animId);
       const stepIdx: Partial<Record<CursorState, number>> = {};
       const render = () => {
-        const animParts = anims.flatMap(a => {
+        animEl.textContent = anims.flatMap(a => {
           const rule = RULES[a.key];
           const u = a.urls[stepIdx[a.key] ?? 0];
           const vn = VAR_NAME[a.key];
@@ -99,10 +129,14 @@ export function CursorLayer() {
             `${rule.sel}{cursor:url("${u}"), ${rule.fallback} !important}`,
             ...(vn ? [`:root{${vn}:url("${u}"), ${rule.fallback}}`] : []),
           ];
-        });
-        styleEl!.textContent = [...staticParts, ...animParts].join('\n');
+        }).join('\n');
       };
-      render();
+      render();   // 첫 프레임부터 바로 보이게
+
+      // 나머지 프레임을 전부 받아 둔 뒤에 재생을 시작한다
+      await Promise.all([...new Set(anims.flatMap(a => a.urls))].map(u => preload(u, keep)));
+      if (cancelled) return;
+
       for (const a of anims) {
         if (a.urls.length < 2) continue;
         let i = 0;
@@ -111,16 +145,17 @@ export function CursorLayer() {
           i = (i + 1) % a.urls.length;
           stepIdx[a.key] = i;
           render();
-          timers.push(window.setTimeout(tick, a.delays[i] ?? 100));
+          timers.push(window.setTimeout(tick, Math.max(FRAME_MIN_MS, a.delays[i] ?? 100)));
         };
-        timers.push(window.setTimeout(tick, a.delays[0] ?? 100));
+        timers.push(window.setTimeout(tick, Math.max(FRAME_MIN_MS, a.delays[0] ?? 100)));
       }
     })();
     return () => {
       cancelled = true;
       timers.forEach(t => clearTimeout(t));
       urls.forEach(u => URL.revokeObjectURL(u));
-      document.getElementById(styleId)?.remove();
+      keep.length = 0;
+      removeAll();
     };
   }, [st]);
 
