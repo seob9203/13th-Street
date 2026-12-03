@@ -1568,6 +1568,11 @@ function CursorPane() {
         <div className="l"><b>커스텀 커서 사용</b><small>끄면 전부 기본 커서로 (등록 이미지는 보존)</small></div>
         <KToggle checked={st.enabled} onChange={v => patch({ enabled: v })} />
       </div>
+            {/* 13th-street: 전체 커서 크기 */}
+      <div className="set-row">
+        <div className="l"><b>커서 크기</b><small>전체 커서의 크기 배율(%) — 브라우저 제한(128px)을 넘으면 그 크기에서 멈춥니다</small></div>
+        <KStep value={st.size ?? 100} min={50} max={200} step={10} onChange={v => patch({ size: v })} />
+      </div>
       {(Object.keys(CURSOR_STATE_LABEL) as CursorState[]).map(s => <CursorRow key={s} state={s} />)}
     </div>
   );
