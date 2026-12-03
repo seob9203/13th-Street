@@ -14,6 +14,7 @@ export interface CursorEntry { imgId: string; hx: number; hy: number } // 핫스
 export interface CursorSettings {
   enabled: boolean;
   states: Partial<Record<CursorState, CursorEntry>>;
+    size?: number;   // 13th-street: 전체 커서 크기 배율 % (없으면 100)
 }
 
 export const CURSOR_STATE_LABEL: Record<CursorState, { label: string; desc: string }> = {
