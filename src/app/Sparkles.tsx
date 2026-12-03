@@ -4,233 +4,134 @@
 import { useEffect } from "react";
 
 const SPARKLES = 50;
-
 const COLOURS = [
-  "#ABD0D8",
-  "#D4EDF2",
-  "#FFFFFF",
-];
+  "#ABD0D8", // 하늘색
+  "#D4EDF2", // 밝은 하늘
+  "#FFFFFF", // 흰색
+]; // 원하는 색상: "#ffb6c1", "#ffffff" 등
 
 export default function Sparkles() {
   useEffect(() => {
     const stars: HTMLDivElement[] = [];
     const tinies: HTMLDivElement[] = [];
-
-    const starActive: boolean[] = [];
-    const tinyActive: boolean[] = [];
-
-    const starLife: number[] = [];
-    const tinyLife: number[] = [];
-
+    const starV: number[] = [];
+    const tinyV: number[] = [];
     const starX: number[] = [];
     const starY: number[] = [];
     const tinyX: number[] = [];
     const tinyY: number[] = [];
 
-    const starColours: string[] = [];
-    const starSpeed: number[] = [];
-    const tinySpeed: number[] = [];
+    let x = 400;
+    let y = 300;
+    let ox = x;
+    let oy = y;
+    let frame = 0;
+    let animationId: number;
+
+    const newColour = () => {
+      const c = [255, Math.floor(Math.random() * 256),
+        Math.floor(Math.random() * 128)];
+      return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+    };
+
+    const colour = () =>
+  COLOURS[Math.floor(Math.random() * COLOURS.length)];
 
     const createDiv = (width: number, height: number) => {
       const div = document.createElement("div");
-
       div.style.position = "fixed";
       div.style.width = `${width}px`;
       div.style.height = `${height}px`;
+      div.style.overflow = "hidden";
       div.style.pointerEvents = "none";
       div.style.zIndex = "99999";
       div.style.visibility = "hidden";
-
       document.body.appendChild(div);
-
       return div;
     };
 
     for (let i = 0; i < SPARKLES; i++) {
-      const star = createDiv(9, 9);
-
-      star.style.transform = "translate(-50%, -50%)";
-      star.style.transformOrigin = "center";
-
-      const vertical = document.createElement("div");
-      vertical.style.position = "absolute";
-      vertical.style.width = "2px";
-      vertical.style.height = "9px";
-      vertical.style.left = "3.5px";
-      vertical.style.top = "0";
-
-      const horizontal = document.createElement("div");
-      horizontal.style.position = "absolute";
-      horizontal.style.width = "9px";
-      horizontal.style.height = "2px";
-      horizontal.style.left = "0";
-      horizontal.style.top = "3.5px";
-
-      star.appendChild(vertical);
-      star.appendChild(horizontal);
-
-      stars[i] = star;
       tinies[i] = createDiv(3, 3);
+      stars[i] = createDiv(5, 5);
 
-      starActive[i] = false;
-      tinyActive[i] = false;
-      starLife[i] = 0;
-      tinyLife[i] = 0;
+      const left = createDiv(1, 5);
+      const down = createDiv(5, 1);
+
+      left.style.top = "2px";
+      down.style.left = "2px";
+
+      stars[i].appendChild(left);
+      stars[i].appendChild(down);
+
+      starV[i] = 0;
+      tinyV[i] = 0;
     }
 
-    const createSparkle = (x: number, y: number) => {
-      const index = starActive.findIndex(
-        (active) => !active
-      );
-
-      if (index === -1) return;
-
-      const colour =
-        COLOURS[
-          Math.floor(Math.random() * COLOURS.length)
-        ];
-
-      starActive[index] = true;
-      starLife[index] = 1600;
-
-      starX[index] = x;
-      starY[index] = y;
-
-      starSpeed[index] = 0.008 + Math.random() * 0.012;
-      starColours[index] = colour;
-
-      const star = stars[index];
-
-      star.style.left = `${x}px`;
-      star.style.top = `${y}px`;
-      star.style.opacity = "1";
-      star.style.transform =
-        "translate(-50%, -50%) scale(1)";
-      star.style.visibility = "visible";
-
-      (star.children[0] as HTMLDivElement).style.backgroundColor =
-        colour;
-
-      (star.children[1] as HTMLDivElement).style.backgroundColor =
-        colour;
-    };
-
-    let lastSpawnX = 0;
-    let lastSpawnY = 0;
-    let hasSpawned = false;
-
     const mouseMove = (e: MouseEvent) => {
-      const x = e.clientX;
-      const y = e.clientY;
-
-      if (!hasSpawned) {
-        createSparkle(x, y);
-        lastSpawnX = x;
-        lastSpawnY = y;
-        hasSpawned = true;
-        return;
-      }
-
-      const distance = Math.hypot(
-        x - lastSpawnX,
-        y - lastSpawnY
-      );
-
-      if (distance >= 22) {
-        createSparkle(x, y);
-        lastSpawnX = x;
-        lastSpawnY = y;
-      }
+      x = e.clientX;
+      y = e.clientY;
     };
 
-    let previousTime = 0;
-    let animationId = 0;
+    const sparkle = () => {
+      if (Math.abs(x - ox) > 1 || Math.abs(y - oy) > 1) {
+        ox = x;
+        oy = y;
 
-    const animate = (time: number) => {
-      const delta = previousTime
-        ? Math.min(time - previousTime, 50)
-        : 16;
-
-      previousTime = time;
-
-      for (let i = 0; i < SPARKLES; i++) {
-        if (starActive[i]) {
-          starLife[i] -= delta;
-
-          starY[i] += starSpeed[i] * delta;
-
-          starX[i] +=
-            (Math.random() - 0.5) * 0.025 * delta;
-
-          const progress = Math.max(
-            0,
-            starLife[i] / 1600
-          );
-
-          const star = stars[i];
-
-          star.style.left = `${starX[i]}px`;
-          star.style.top = `${starY[i]}px`;
-
-          star.style.opacity = `${progress}`;
-          star.style.transform =
-            `translate(-50%, -50%) scale(${progress})`;
-
-          if (starLife[i] <= 0) {
-            starActive[i] = false;
-            star.style.visibility = "hidden";
-
-            tinyActive[i] = true;
-            tinyLife[i] = 900;
-
-            tinyX[i] = starX[i];
-            tinyY[i] = starY[i];
-            tinySpeed[i] = 0.012 + Math.random() * 0.008;
-
-            const tiny = tinies[i];
-
-            tiny.style.left = `${tinyX[i]}px`;
-            tiny.style.top = `${tinyY[i]}px`;
-            tiny.style.backgroundColor = starColours[i];
-            tiny.style.opacity = "1";
-            tiny.style.visibility = "visible";
-          }
-        }
-
-        if (tinyActive[i]) {
-          tinyLife[i] -= delta;
-
-          tinyY[i] += tinySpeed[i] * delta;
-
-          const progress = Math.max(
-            0,
-            tinyLife[i] / 900
-          );
-
-          const tiny = tinies[i];
-
-          tiny.style.top = `${tinyY[i]}px`;
-          tiny.style.opacity = `${progress}`;
-          tiny.style.transform = `scale(${progress})`;
-
-          if (tinyLife[i] <= 0) {
-            tinyActive[i] = false;
-            tiny.style.visibility = "hidden";
+        for (let c = 0; c < SPARKLES; c++) {
+          if (!starV[c]) {
+            stars[c].style.left = `${starX[c] = x}px`;
+            stars[c].style.top = `${starY[c] = y}px`;
+            stars[c].style.backgroundColor = "transparent";
+            stars[c].children[0].setAttribute("style",
+              `position:absolute;top:2px;left:0;width:1px;height:5px;background:${colour()}`);
+            stars[c].children[1].setAttribute("style",
+              `position:absolute;top:0;left:2px;width:5px;height:1px;background:${stars[c].children[0].getAttribute("style")?.match(/background:([^;]+)/)?.[1]}`);
+            stars[c].style.visibility = "visible";
+            starV[c] = 50;
+            break;
           }
         }
       }
 
-      animationId = requestAnimationFrame(animate);
+      for (let c = 0; c < SPARKLES; c++) {
+        if (starV[c] > 0) {
+          starV[c]--;
+          starY[c] += 1 + Math.random() * 3;
+          starX[c] += (c % 5 - 2) / 5;
+          stars[c].style.left = `${starX[c]}px`;
+          stars[c].style.top = `${starY[c]}px`;
+
+          if (!starV[c]) {
+            stars[c].style.visibility = "hidden";
+            tinyV[c] = 50;
+            tinyX[c] = starX[c];
+            tinyY[c] = starY[c];
+            tinies[c].style.left = `${tinyX[c]}px`;
+            tinies[c].style.top = `${tinyY[c]}px`;
+            tinies[c].style.backgroundColor = (stars[c].children[0] as HTMLDivElement).style.backgroundColor;
+            tinies[c].style.visibility = "visible";
+          }
+        }
+
+        if (tinyV[c] > 0) {
+          tinyV[c]--;
+          tinyY[c] += 1 + Math.random() * 3;
+          tinyX[c] += (c % 5 - 2) / 5;
+          tinies[c].style.left = `${tinyX[c]}px`;
+          tinies[c].style.top = `${tinyY[c]}px`;
+          if (!tinyV[c]) tinies[c].style.visibility = "hidden";
+        }
+      }
+
+      animationId = window.setTimeout(sparkle, 40);
     };
 
     window.addEventListener("mousemove", mouseMove);
-
-    animationId = requestAnimationFrame(animate);
+    sparkle();
 
     return () => {
       window.removeEventListener("mousemove", mouseMove);
-      cancelAnimationFrame(animationId);
-
+      window.clearTimeout(animationId);
       [...stars, ...tinies].forEach((el) => el.remove());
     };
   }, []);
